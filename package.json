@@ -29,7 +29,7 @@
     "@astrojs/vercel": "^11.0.22",
     "@keystatic/astro": "^6.0.0",
     "@keystatic/core": "^0.6.9",
-    "@types/react": "^19.3.0",
+    "@types/react": "^19.3.3",
     "@types/react-dom": "^19.3.0",
     "astro": "^7.4.12",
     "react": "^19.3.1",
