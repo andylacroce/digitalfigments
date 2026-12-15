@@ -198,6 +198,17 @@ main video {
   transition: transform 0.15s ease;
 }
 main img:hover, main video:hover { transform: translateY(-2px); }
+/* Front-page feed: a lone photo shouldn't fill the whole screen. Cap it so
+   a few posts show per screen; the lightbox still opens the full size, and
+   a post's own page keeps the larger cap above. Phones are excluded so
+   photos fill the column there. Gallery items size themselves (see
+   .gallery-item below). */
+@media (min-width: 700px) {
+  .post-body p:not(.gallery-item) > img {
+    max-width: min(100%, 520px);
+    max-height: 55vh;
+  }
+}
 main audio { width: 100%; accent-color: var(--accent); }
 main p { margin: 0 0 1.25rem; }
 main h1 {
