@@ -102,6 +102,8 @@ export default config({
         date: fields.date({ label: 'Date', defaultValue: { kind: 'today' } }),
         body: fields.mdx({
           label: 'Content',
+          description:
+            'On a phone, swipe the toolbar left or right to reach more buttons (Image, links, lists). Tap below the text to bring up the keyboard.',
           options: {
             // publicPath isn't a real URL — it's the string Keystatic prefixes
             // onto the filename when writing the MDX image reference. Posts
