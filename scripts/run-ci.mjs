@@ -2,6 +2,7 @@ import { spawnSync } from "node:child_process";
 import { existsSync, readFileSync } from "node:fs";
 import path from "node:path";
 import { renderSummary } from "./lib/ci-summary.mjs";
+import { preflight } from "./lib/preflight.mjs";
 
 const STEPS = [
   { name: "Lint", npmScript: "lint" },
@@ -28,6 +29,12 @@ function readJson(filePath) {
 }
 
 async function main() {
+  const problems = preflight();
+  if (problems.length) {
+    problems.forEach((p) => console.error(`preflight: ${p}`));
+    process.exit(1);
+  }
+
   const results = [];
   let stoppedAt = null;
 
