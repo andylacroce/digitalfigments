@@ -59,14 +59,6 @@ const { tracks } = Astro.props;
     align-items: baseline;
     gap: 0.4rem;
   }
-  /* Edge to edge on phones: cancels main's 1rem side padding (global.css). */
-  @media (max-width: 480px) {
-    .track-embed {
-      width: calc(100% + 2rem);
-      max-width: none;
-      margin-inline: -1rem;
-    }
-  }
   .track-date {
     color: var(--muted);
     font-size: 0.85rem;
