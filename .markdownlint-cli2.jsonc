@@ -8,5 +8,5 @@
     // CHANGELOG.md repeats Added/Changed/Fixed under each date.
     "MD024": { "siblings_only": true }
   },
-  "ignores": ["node_modules", "dist", ".astro", ".vercel", "coverage", "playwright-report", "test-results"]
+  "ignores": ["node_modules", "dist", ".astro", ".astro-cache", ".vercel", "coverage", "playwright-report", "test-results"]
 }

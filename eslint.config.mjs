@@ -23,6 +23,7 @@ export default defineConfig(
     ignores: [
       "dist/**",
       ".astro/**",
+      ".astro-cache/**",
       ".vercel/**",
       "coverage/**",
       "playwright-report/**",

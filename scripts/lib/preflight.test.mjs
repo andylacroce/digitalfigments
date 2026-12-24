@@ -1,4 +1,4 @@
-import { mkdirSync, mkdtempSync, rmSync, utimesSync, writeFileSync } from "node:fs";
+import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import os from "node:os";
 import path from "node:path";
 import { afterEach, describe, expect, it } from "vitest";
@@ -12,16 +12,15 @@ const tmp = () => {
 };
 afterEach(() => dirs.splice(0).forEach((d) => rmSync(d, { recursive: true, force: true })));
 
-function project({ lockNewer = false, revision = "42" } = {}) {
+function project({ wanted = "1.0.0", extra = {}, revision = "42" } = {}) {
   const root = tmp();
   const core = path.join(root, "node_modules", "playwright-core");
   mkdirSync(core, { recursive: true });
   writeFileSync(path.join(core, "package.json"), '{"name":"playwright-core","version":"1.0.0"}');
   writeFileSync(path.join(core, "browsers.json"), JSON.stringify({ browsers: [{ name: "chromium", revision }] }));
-  writeFileSync(path.join(root, "package-lock.json"), "{}");
-  writeFileSync(path.join(root, "node_modules", ".package-lock.json"), "{}");
-  const old = new Date(Date.now() - 60_000);
-  utimesSync(lockNewer ? path.join(root, "node_modules", ".package-lock.json") : path.join(root, "package-lock.json"), old, old);
+  const lock = (version, more) => JSON.stringify({ packages: { "": {}, "node_modules/a": { version }, ...more } });
+  writeFileSync(path.join(root, "package-lock.json"), lock(wanted, extra));
+  writeFileSync(path.join(root, "node_modules", ".package-lock.json"), lock("1.0.0"));
   return root;
 }
 
@@ -32,10 +31,17 @@ describe("preflight", () => {
     expect(preflight({ root: project(), env: { PLAYWRIGHT_BROWSERS_PATH: cache } })).toBeNull();
   });
 
-  it("flags node_modules older than the lockfile or missing", () => {
+  it("flags node_modules that differs from the lockfile or is missing", () => {
     const fix = { problem: "node_modules is out of date", command: "npm ci" };
-    expect(preflight({ root: project({ lockNewer: true }), env: {} })).toEqual(fix);
+    expect(preflight({ root: project({ wanted: "2.0.0" }), env: {} })).toEqual(fix);
+    expect(preflight({ root: project({ extra: { "node_modules/b": { version: "1.0.0" } } }), env: {} })).toEqual(fix);
     expect(preflight({ root: tmp(), env: {} })).toEqual(fix);
+  });
+
+  it("ignores optional packages that were not installed", () => {
+    const root = project({ extra: { "node_modules/b": { version: "1.0.0", optional: true } } });
+    rmSync(path.join(root, "node_modules", "playwright-core"), { recursive: true });
+    expect(preflight({ root, env: {} })).toBeNull();
   });
 
   it("finds the cache per platform", () => {

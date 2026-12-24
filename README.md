@@ -65,7 +65,7 @@ npm run ci       # the full check — lint, markdown lint, typecheck, tests, bui
 ```
 
 Requires Node 24. For a local production preview, `npm run build` then
-`npx serve dist/client` (`astro preview` doesn't work here).
+`npx --yes serve dist/client` (`astro preview` doesn't work here).
 
 ## Editing content
 

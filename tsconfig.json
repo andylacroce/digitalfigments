@@ -6,6 +6,7 @@
   ],
   "exclude": [
     "dist",
+    ".astro-cache",
     "coverage",
     "playwright-report",
     "test-results",

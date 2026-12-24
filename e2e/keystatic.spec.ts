@@ -1,10 +1,11 @@
 import { test, expect, type Page } from "@playwright/test";
+import { KEYSTATIC_PORT } from "./ports";
 
 // The Keystatic admin is server-rendered (it isn't in dist/client), so this
-// spec runs against the `astro dev` server in playwright.config.ts instead
+// spec runs against the `astro dev` server from global-setup.ts instead
 // of the static build. It guards the part dependency bumps can silently
 // break: the admin bundle loading and its editor config being accepted.
-test.use({ baseURL: "http://localhost:4322" });
+test.use({ baseURL: `http://localhost:${KEYSTATIC_PORT}` });
 
 // A cold dev server re-optimizes Keystatic's dependencies on the first load
 // and answers the stale chunk requests with 504 "Outdated Optimize Dep", so

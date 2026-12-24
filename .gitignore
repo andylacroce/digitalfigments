@@ -2,6 +2,7 @@
 dist/
 # generated types
 .astro/
+.astro-cache/
 
 # test/CI output
 coverage/

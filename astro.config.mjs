@@ -73,6 +73,9 @@ export default defineConfig({
   // content column — 'constrained' generates a responsive srcset (plus
   // width/height, WebP/AVIF) so browsers fetch a size close to what's shown
   // instead of the original.
+  // Outside node_modules locally, so `npm ci` doesn't throw away the
+  // optimized images. CI and Vercel cache the default location.
+  cacheDir: process.env.CI || process.env.VERCEL ? './node_modules/.astro' : './.astro-cache',
   image: {
     layout: 'constrained',
     responsiveStyles: true,
