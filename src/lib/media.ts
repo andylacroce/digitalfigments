@@ -15,3 +15,11 @@ export function mediaUrl(path: string): string {
   const baseUrl = import.meta.env.DEV ? "" : (import.meta.env.PUBLIC_MEDIA_BASE_URL ?? "");
   return `${baseUrl}${path}`;
 }
+
+/** The privacy-friendly player URL for a YouTube link, or null for anything else. */
+export function youtubeEmbedUrl(url: string): string | null {
+  const id = url.match(
+    /^https?:\/\/(?:www\.|m\.)?(?:youtube\.com\/(?:watch\?(?:[^#]*&)?v=|embed\/|shorts\/)|youtu\.be\/)([\w-]{11})(?![\w-])/
+  )?.[1];
+  return id ? `https://www.youtube-nocookie.com/embed/${id}` : null;
+}
