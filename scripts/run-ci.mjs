@@ -28,12 +28,24 @@ function readJson(filePath) {
   }
 }
 
-async function main() {
-  const problems = preflight();
-  if (problems.length) {
-    problems.forEach((p) => console.error(`preflight: ${p}`));
+// Installs whatever preflight reports missing. Two passes, because the
+// browser can only be checked once node_modules is in place.
+function repairTooling() {
+  for (let pass = 0; pass < 2; pass++) {
+    const fix = preflight();
+    if (!fix) return;
+    console.log(`preflight: ${fix.problem}, running \`${fix.command}\``);
+    if (spawnSync(fix.command, { stdio: "inherit", shell: true }).status !== 0) break;
+  }
+  const left = preflight();
+  if (left) {
+    console.error(`preflight: ${left.problem}, and \`${left.command}\` did not fix it`);
     process.exit(1);
   }
+}
+
+async function main() {
+  repairTooling();
 
   const results = [];
   let stoppedAt = null;

@@ -225,7 +225,7 @@ collections and are kept in sync by hand.
 | `npm run typecheck` | `astro check` |
 | `npm run test` / `test:coverage` | Vitest unit tests / with the 90% coverage gate |
 | `npm run test:e2e` | Playwright (gallery, lightbox, theme toggle, back-to-top); builds first |
-| `npm run ci` | All of the above in order, stopping at the first failure — what GitHub Actions runs. Fails fast first if `node_modules` or the Playwright Chromium is stale |
+| `npm run ci` | All of the above in order, stopping at the first failure — what GitHub Actions runs. First installs `node_modules` or the Playwright Chromium if stale |
 | `npm run sync-media` | Mirror `assets/media` to R2 (`-- --all` for a full rescan) |
 
 ## Testing and CI

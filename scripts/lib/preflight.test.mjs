@@ -29,13 +29,13 @@ describe("preflight", () => {
   it("passes when installed and Chromium is cached", () => {
     const cache = tmp();
     mkdirSync(path.join(cache, "chromium-42"));
-    expect(preflight({ root: project(), env: { PLAYWRIGHT_BROWSERS_PATH: cache } })).toEqual([]);
+    expect(preflight({ root: project(), env: { PLAYWRIGHT_BROWSERS_PATH: cache } })).toBeNull();
   });
 
   it("flags node_modules older than the lockfile or missing", () => {
-    const msg = "node_modules is out of date: run `npm ci`";
-    expect(preflight({ root: project({ lockNewer: true }), env: {} })).toEqual([msg]);
-    expect(preflight({ root: tmp(), env: {} })).toEqual([msg]);
+    const fix = { problem: "node_modules is out of date", command: "npm ci" };
+    expect(preflight({ root: project({ lockNewer: true }), env: {} })).toEqual(fix);
+    expect(preflight({ root: tmp(), env: {} })).toEqual(fix);
   });
 
   it("finds the cache per platform", () => {
@@ -45,21 +45,22 @@ describe("preflight", () => {
     at(home, ".cache", "ms-playwright");
     at(home, "Library", "Caches", "ms-playwright");
     at(home, "local", "ms-playwright");
-    expect(preflight({ root, env: {}, platform: "linux", home })).toEqual([]);
-    expect(preflight({ root, env: {}, platform: "darwin", home })).toEqual([]);
-    expect(preflight({ root, env: { LOCALAPPDATA: path.join(home, "local") }, platform: "win32", home })).toEqual([]);
-    expect(preflight({ root, env: {}, platform: "linux", home: tmp() })).toHaveLength(1);
+    expect(preflight({ root, env: {}, platform: "linux", home })).toBeNull();
+    expect(preflight({ root, env: {}, platform: "darwin", home })).toBeNull();
+    expect(preflight({ root, env: { LOCALAPPDATA: path.join(home, "local") }, platform: "win32", home })).toBeNull();
+    expect(preflight({ root, env: {}, platform: "linux", home: tmp() })).not.toBeNull();
   });
 
   it("skips the browser check when playwright is not installed", () => {
     const root = project();
     rmSync(path.join(root, "node_modules", "playwright-core"), { recursive: true });
-    expect(preflight({ root, env: {} })).toEqual([]);
+    expect(preflight({ root, env: {} })).toBeNull();
   });
 
   it("flags a missing Chromium revision", () => {
-    expect(preflight({ root: project(), env: { PLAYWRIGHT_BROWSERS_PATH: tmp() } })).toEqual([
-      "Playwright Chromium missing: run `npx playwright install chromium`",
-    ]);
+    expect(preflight({ root: project(), env: { PLAYWRIGHT_BROWSERS_PATH: tmp() } })).toEqual({
+      problem: "Playwright Chromium missing",
+      command: "npx playwright install chromium",
+    });
   });
 });

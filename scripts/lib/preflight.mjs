@@ -20,18 +20,16 @@ function chromiumRevision(root) {
   }
 }
 
-/** Returns a list of one-line fix messages for stale tooling (empty when fine). */
+/** Returns the next fix needed for stale tooling as { problem, command }, or null. */
 export function preflight({ root = process.cwd(), env = process.env, platform = process.platform, home = os.homedir() } = {}) {
-  const problems = [];
   const lock = path.join(root, "package-lock.json");
   const installed = path.join(root, "node_modules", ".package-lock.json");
   if (!existsSync(installed) || (existsSync(lock) && statSync(lock).mtimeMs > statSync(installed).mtimeMs)) {
-    problems.push("node_modules is out of date: run `npm ci`");
-  } else {
-    const revision = chromiumRevision(root);
-    if (revision && !existsSync(path.join(browsersCacheDir(env, platform, home), `chromium-${revision}`))) {
-      problems.push("Playwright Chromium missing: run `npx playwright install chromium`");
-    }
+    return { problem: "node_modules is out of date", command: "npm ci" };
   }
-  return problems;
+  const revision = chromiumRevision(root);
+  if (revision && !existsSync(path.join(browsersCacheDir(env, platform, home), `chromium-${revision}`))) {
+    return { problem: "Playwright Chromium missing", command: "npx playwright install chromium" };
+  }
+  return null;
 }
