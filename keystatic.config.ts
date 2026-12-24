@@ -60,18 +60,21 @@ function mediaFile(label: string, extensions: string[]) {
 // audio does (see the tracks collection below), but Keystatic nests editor
 // uploads under the post's slug: assets/media/<slug>/<file>, stored as
 // '/media/<slug>/<file>'. Render-time mapping lives in src/components/mdx.ts.
+export const audioFile = mediaFile('Audio file', extensionsOf(mediaTypes.audio));
+export const videoFile = mediaFile('Video file', extensionsOf(mediaTypes.video));
+
 const mdxComponents = {
   Audio: block({
     label: 'Audio',
     schema: {
-      src: mediaFile('Audio file', extensionsOf(mediaTypes.audio)),
+      src: audioFile,
       controls: fields.checkbox({ label: 'Show controls', defaultValue: true }),
     },
   }),
   Video: block({
     label: 'Video',
     schema: {
-      src: mediaFile('Video file', extensionsOf(mediaTypes.video)),
+      src: videoFile,
       controls: fields.checkbox({ label: 'Show controls', defaultValue: true }),
     },
   }),

@@ -19,11 +19,11 @@ async function openAdmin(
   await expect(async () => {
     await page.goto(path);
     await expected();
-  }).toPass({ timeout: 80_000 });
+  }).toPass({ timeout: 30_000 });
 }
 
 test.describe("Keystatic admin", () => {
-  test.setTimeout(90_000);
+  test.setTimeout(40_000);
 
   test("lists every collection on the dashboard", async ({ page }) => {
     await openAdmin(page, "/keystatic", async () => {
@@ -39,11 +39,13 @@ test.describe("Keystatic admin", () => {
     });
   });
 
-  test("opens the new post editor", async ({ page }) => {
-    await openAdmin(page, "/keystatic/collection/posts/create", async () => {
-      await expect(
-        page.getByText("Content", { exact: true }).first(),
-      ).toBeVisible({ timeout: 10_000 });
+  // A post with a <Video> block only opens if the editor config defines it.
+  test("opens a post that embeds a video", async ({ page }) => {
+    await openAdmin(page, "/keystatic/collection/posts/item/patience", async () => {
+      const body = page.getByRole("textbox", { name: "Content" });
+      await expect(body.getByText("Video", { exact: true })).toBeVisible({
+        timeout: 10_000,
+      });
     });
   });
 });

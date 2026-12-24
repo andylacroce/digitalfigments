@@ -6,14 +6,16 @@
 //
 // Default mode only looks at what's staged for commit (fast no-op on a
 // normal code-only commit); --all rescans everything, for a manual full
-// resync. Both modes also delete R2 objects whose file was moved or removed
-// from assets/media/, using the manifest as the record of what R2 holds.
+// resync. Only --all deletes R2 objects whose file was moved or removed from
+// assets/media/ (the manifest records what R2 holds). The pre-commit hook never
+// does: a file missing from this checkout may still be live. The sync-media
+// workflow runs --all once a change reaches main.
 import { execFileSync } from "node:child_process";
 import { createHash } from "node:crypto";
 import { createReadStream, existsSync, readFileSync, writeFileSync } from "node:fs";
 import { readdir } from "node:fs/promises";
 import path from "node:path";
-import { contentTypeFor, mediaKey, removedKeys, shellArg, stagedMediaFiles, withRetries } from "./lib/media.mjs";
+import { gitPaths, r2Args, shellArg, stagedMediaFiles, syncMedia, withRetries } from "./lib/media.mjs";
 
 const repoRoot = path.resolve(import.meta.dirname, "..");
 const assetsRoot = path.join(repoRoot, "assets");
@@ -62,27 +64,21 @@ async function candidateFiles() {
     return files;
   }
 
-  const staged = execFileSync("git", ["diff", "--cached", "--name-only", "--diff-filter=ACMR"], {
-    cwd: repoRoot,
-    encoding: "utf8",
-  })
-    .split("\n")
-    .filter(Boolean);
+  const staged = gitPaths(repoRoot, "diff", "--cached", "--name-only", "--diff-filter=ACMR");
 
   return stagedMediaFiles(staged, watchedDirs, repoRoot);
 }
 
 // shell: true works around a Node/Windows spawnSync EINVAL on long-running
-// npx.cmd children (surfaced on Node 26); args are all script-controlled
-// (bucket/key/file/contentType), not user input, so the shell-escaping
-// caveat this normally warns about doesn't apply here.
+// npx.cmd children (surfaced on Node 26). That leaves args unquoted, and
+// filenames come from uploads, so each one goes through shellArg.
 function r2Object(action, key, extraArgs = []) {
   const maxAttempts = 3;
   withRetries(
     () =>
       execFileSync(
         npxCommand,
-        ["--yes", "wrangler", "r2", "object", action, `${bucket}/${key}`, ...extraArgs, "--remote"].map((a) => shellArg(a)),
+        r2Args(action, bucket, key, extraArgs).map((a) => shellArg(a)),
         { cwd: repoRoot, stdio: "inherit", shell: process.platform === "win32" }
       ),
     maxAttempts,
@@ -96,49 +92,24 @@ function saveManifest(manifest) {
 }
 
 async function main() {
-  const files = await candidateFiles();
-  const manifest = loadManifest();
-  // The manifest records what R2 holds, so a key with no local file is an
-  // orphan (file moved or deleted) — checked in both modes since a staged
-  // deletion isn't among the files candidateFiles() returns.
-  const removed = removedKeys(Object.keys(manifest), assetsRoot, existsSync);
-  if (files.length === 0 && removed.length === 0) return;
+  const { uploaded, unchanged, deleted } = await syncMedia({
+    files: await candidateFiles(),
+    manifest: loadManifest(),
+    assetsRoot,
+    allowDelete: isFullScan,
+    exists: existsSync,
+    hashFile: sha256,
+    runR2: r2Object,
+    saveManifest,
+    log: console.log,
+  });
+  if (uploaded + unchanged + deleted === 0) return;
 
-  let uploaded = 0;
-  let unchanged = 0;
-
-  for (const file of files) {
-    const key = mediaKey(assetsRoot, file);
-    const hash = await sha256(file);
-
-    if (manifest[key] === hash) {
-      unchanged++;
-      continue;
-    }
-
-    console.log(`Uploading ${key} to R2...`);
-    r2Object("put", key, [`--file=${file}`, `--content-type=${contentTypeFor(file)}`]);
-
-    manifest[key] = hash;
-    uploaded++;
-    // Persisted per-file, not just at the end — a later file failing (e.g. a
-    // transient network error) shouldn't force re-uploading ones that already
-    // succeeded on the next run.
-    saveManifest(manifest);
-  }
-
-  for (const key of removed) {
-    console.log(`Deleting ${key} from R2 (no longer in assets/)...`);
-    r2Object("delete", key);
-    delete manifest[key];
-    saveManifest(manifest);
-  }
-
-  if ((uploaded > 0 || removed.length > 0) && !isFullScan) {
+  if (uploaded > 0 && !isFullScan) {
     execFileSync("git", ["add", manifestPath], { cwd: repoRoot });
   }
 
-  console.log(`sync-media: ${uploaded} uploaded, ${unchanged} unchanged, ${removed.length} deleted.`);
+  console.log(`sync-media: ${uploaded} uploaded, ${unchanged} unchanged, ${deleted} deleted.`);
 }
 
 main().catch((err) => {

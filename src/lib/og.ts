@@ -3,6 +3,6 @@
 // reference straight out of the raw MDX body instead of adding a new schema
 // field just for this.
 export function firstImagePath(rawBody: string): string | undefined {
-  const match = rawBody.match(/!\[[^\]]*\]\(([^)\s]+)\)/);
+  const match = rawBody.match(/!\[[^\]]*\]\(([^)\s]+)(?:\s[^)]*)?\)/);
   return match?.[1];
 }

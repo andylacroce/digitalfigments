@@ -1,4 +1,5 @@
-// Pure helpers for scripts/sync-media.mjs.
+// The testable parts of scripts/sync-media.mjs.
+import { execFileSync } from "node:child_process";
 import path from "node:path";
 
 // Single source for what media we serve: the Keystatic upload rules, the R2
@@ -48,4 +49,54 @@ export function removedKeys(manifestKeys, assetsRoot, exists) {
 // original upload names — would be split into several arguments.
 export function shellArg(arg, platform = process.platform) {
   return platform === "win32" && /[\s&|<>^()]/.test(arg) ? `"${arg}"` : arg;
+}
+
+// Repo paths printed by a git command. -z, because git otherwise quotes and
+// escapes non-ASCII names, which then match nothing.
+export function gitPaths(repoRoot, command, ...args) {
+  return execFileSync("git", [command, "-z", ...args], { cwd: repoRoot, encoding: "utf8" })
+    .split("\0")
+    .filter(Boolean);
+}
+
+export function r2Args(action, bucket, key, extraArgs = []) {
+  return ["--yes", "wrangler", "r2", "object", action, `${bucket}/${key}`, ...extraArgs, "--remote"];
+}
+
+// Uploads `files` whose hash differs from the manifest, then (if allowDelete)
+// deletes objects whose file is gone. All uploads finish before any delete, so
+// a failed upload never leaves a moved file missing from R2. `runR2` must throw
+// on failure.
+export async function syncMedia({ files, manifest, assetsRoot, allowDelete, exists, hashFile, runR2, saveManifest, log }) {
+  const keys = Object.keys(manifest);
+  const removed = allowDelete ? removedKeys(keys, assetsRoot, exists) : [];
+  if (removed.length > 0 && removed.length === keys.length) {
+    throw new Error(`refusing to delete all ${keys.length} R2 objects: is ${assetsRoot} missing?`);
+  }
+
+  let uploaded = 0;
+  let unchanged = 0;
+  for (const file of files) {
+    const key = mediaKey(assetsRoot, file);
+    const hash = await hashFile(file);
+    if (manifest[key] === hash) {
+      unchanged++;
+      continue;
+    }
+    log(`Uploading ${key} to R2...`);
+    runR2("put", key, [`--file=${file}`, `--content-type=${contentTypeFor(file)}`]);
+    manifest[key] = hash;
+    uploaded++;
+    // Saved per file, so a later failure doesn't force re-uploading these.
+    saveManifest(manifest);
+  }
+
+  for (const key of removed) {
+    log(`Deleting ${key} from R2 (no longer in assets/)...`);
+    runR2("delete", key);
+    delete manifest[key];
+    saveManifest(manifest);
+  }
+
+  return { uploaded, unchanged, deleted: removed.length };
 }

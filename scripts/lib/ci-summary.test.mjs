@@ -17,12 +17,12 @@ describe("renderSummary", () => {
     const { text, overallPassed } = render({
       results: [passed("Unit tests", "test:coverage"), passed("E2E tests", "test:e2e", 2000)],
       stoppedAt: null,
-      coverage: { total: { statements: { pct: 95 }, branches: { pct: 80 }, lines: {} } },
+      coverage: { total: { statements: { pct: 90 }, branches: { pct: 80 }, lines: {} } },
       e2e: { stats: { expected: 7, unexpected: 1, flaky: 2, skipped: 3, duration: 1200 } },
     });
     expect(overallPassed).toBe(true);
     expect(text).toContain("✔ CI passed  (2.1s total)");
-    expect(text).toContain("✔  statements  95%");
+    expect(text).toContain("✔  statements  90%");
     expect(text).toContain("✘  branches    80%");
     expect(text).not.toContain("lines");
     expect(text).toContain("passed   7");
@@ -42,6 +42,7 @@ describe("renderSummary", () => {
     });
     expect(overallPassed).toBe(false);
     expect(text).toContain('✘ CI failed at "Lint"');
+    expect(text).toContain("✘  Lint");
     expect(text).toContain("○  Build");
     expect(text).toContain("skipped");
   });

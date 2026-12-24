@@ -10,6 +10,10 @@ describe("firstImagePath", () => {
     expect(firstImagePath("![one](./a.jpg)\n\n![two](./b.jpg)")).toBe("./a.jpg");
   });
 
+  it("skips links and drops an image title", () => {
+    expect(firstImagePath('[a link](https://x.test) ![](./a.jpg "title")')).toBe("./a.jpg");
+  });
+
   it("returns undefined when there is no image", () => {
     expect(firstImagePath("just text, no images here")).toBeUndefined();
   });

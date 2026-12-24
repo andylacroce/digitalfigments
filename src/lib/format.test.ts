@@ -1,4 +1,4 @@
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import { formatDate } from "./format";
 
 describe("formatDate", () => {
@@ -6,7 +6,14 @@ describe("formatDate", () => {
     expect(formatDate(new Date("2024-03-05"))).toBe("March 5, 2024");
   });
 
-  it("does not zero-pad the day", () => {
-    expect(formatDate(new Date("2021-11-07"))).toBe("November 7, 2021");
+  it("shows the calendar date as written, even west of UTC", () => {
+    vi.stubEnv("TZ", "America/New_York");
+    try {
+      const date = new Date("2024-01-01");
+      expect(date.getDate()).toBe(31); // the zone took effect
+      expect(formatDate(date)).toBe("January 1, 2024");
+    } finally {
+      vi.unstubAllEnvs();
+    }
   });
 });

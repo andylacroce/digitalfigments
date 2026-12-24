@@ -20,7 +20,8 @@ function project({ wanted = "1.0.0", extra = {}, revision = "42" } = {}) {
   writeFileSync(path.join(core, "browsers.json"), JSON.stringify({ browsers: [{ name: "chromium", revision }] }));
   const lock = (version, more) => JSON.stringify({ packages: { "": {}, "node_modules/a": { version }, ...more } });
   writeFileSync(path.join(root, "package-lock.json"), lock(wanted, extra));
-  writeFileSync(path.join(root, "node_modules", ".package-lock.json"), lock("1.0.0"));
+  // npm leaves the root ("") entry out of the installed copy.
+  writeFileSync(path.join(root, "node_modules", ".package-lock.json"), JSON.stringify({ packages: { "node_modules/a": { version: "1.0.0" } } }));
   return root;
 }
 

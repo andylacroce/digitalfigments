@@ -7,7 +7,10 @@ test.describe("photo gallery", () => {
     await expect(gallery).toBeVisible();
 
     const items = gallery.locator(".gallery-item");
-    await expect(items.first()).toHaveClass(/is-visible/);
+    await items.last().scrollIntoViewIfNeeded();
+    await expect(gallery.locator(".gallery-item:not(.is-visible)")).toHaveCount(0);
+    const rows = await items.evaluateAll((els) => els.map((el) => (el as HTMLElement).style.gridRowEnd));
+    for (const row of rows) expect(row).toMatch(/^span \d+$/);
 
     const lefts = await items.evaluateAll((els) => els.map((el) => el.getBoundingClientRect().left));
     expect(new Set(lefts).size).toBeGreaterThan(1);
@@ -29,31 +32,50 @@ test.describe("lightbox", () => {
 
   test("steps through gallery images, showing an arrow only where there's somewhere to go", async ({ page }) => {
     await page.goto("/posts/more-autumn-magic");
-    const total = await page.locator(".gallery img").count();
+    const images = page.locator(".gallery").first().locator("img");
+    const total = await images.count();
+    const shows = async (n: number) => {
+      const src = await images.nth(n).evaluate((img: HTMLImageElement) => img.currentSrc || img.src);
+      await expect(page.locator("#lightbox-img")).toHaveJSProperty("src", src);
+    };
     const lightbox = page.locator("#lightbox");
     const count = lightbox.locator(".lightbox-count");
     const prev = lightbox.locator(".lightbox-prev");
     const next = lightbox.locator(".lightbox-next");
 
-    await page.locator(".gallery img").first().click();
+    await images.first().click();
+    await shows(0);
     await expect(count).toHaveText(`1 / ${total}`);
     await expect(prev).toBeHidden();
     await expect(next).toBeVisible();
 
     await next.click();
     await expect(count).toHaveText(`2 / ${total}`);
+    await shows(1);
     await expect(prev).toBeVisible();
     await expect(next).toBeVisible();
 
     await page.keyboard.press("ArrowLeft");
     await page.keyboard.press("ArrowLeft");
     await expect(count).toHaveText(`1 / ${total}`);
+
+    for (let i = 1; i < total; i++) await page.keyboard.press("ArrowRight");
+    await expect(count).toHaveText(`${total} / ${total}`);
+    await shows(total - 1);
+    await expect(next).toBeHidden();
+    await expect(prev).toBeVisible();
+
+    await page.keyboard.press("Escape");
+    await expect(lightbox).toBeHidden();
   });
 
   test("hides carousel controls for a lone image", async ({ page }) => {
     await page.goto("/posts/basil");
     await page.locator("main img").first().click();
-    await expect(page.locator("#lightbox .lightbox-next")).toBeHidden();
+    await expect(page.locator("#lightbox")).toBeVisible();
+    for (const control of [".lightbox-prev", ".lightbox-next", ".lightbox-count"]) {
+      await expect(page.locator(`#lightbox ${control}`)).toBeHidden();
+    }
   });
 });
 
@@ -76,6 +98,9 @@ test.describe("theme toggle", () => {
 
     await page.reload();
     await expect(html).toHaveAttribute("data-theme", next);
+
+    await page.locator("#theme-toggle").click();
+    await expect(html).toHaveAttribute("data-theme", initial);
   });
 });
 
@@ -89,6 +114,8 @@ test.describe("back to top", () => {
     await expect(button).toBeVisible();
 
     await button.click();
-    await expect.poll(() => page.evaluate(() => window.scrollY)).toBeLessThan(50);
+    await expect.poll(() => page.evaluate(() => window.scrollY)).toBe(0);
+    await expect(button).toBeHidden();
+    await expect.poll(() => page.evaluate(() => document.documentElement.style.scrollBehavior)).toBe("");
   });
 });

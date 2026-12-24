@@ -141,13 +141,13 @@ Pages store paths like `/media/song.mp3`. At build time
 
 1. **The file reaches R2.** [`scripts/sync-media.mjs`](scripts/sync-media.mjs)
    uploads only new or changed files, comparing content hashes against
-   `assets/.media-manifest.json`, and deletes objects whose file was moved
-   or removed from `assets/media/` (the manifest is its record of what R2
-   holds). A local commit runs it from
-   `.husky/pre-commit` and folds the manifest update into your commit.
-   Keystatic commits skip local hooks, so
-   [`sync-media.yml`](.github/workflows/sync-media.yml) does the same job on
+   `assets/.media-manifest.json` (its record of what R2 holds). A local commit
+   runs it from `.husky/pre-commit` and folds the manifest update into your
+   commit. Keystatic commits skip local hooks, so
+   [`sync-media.yml`](.github/workflows/sync-media.yml) runs it with `--all` on
    any push to `main` that touches `assets/media/`, then commits the manifest.
+   Only `--all` deletes objects whose file was moved or removed, so nothing
+   leaves R2 before the change reaches `main`.
 2. **The site deploys after the upload.** Vercel's own auto-deploy is turned
    off for commits that touch `assets/media/` (the `ignoreCommand` in
    [`vercel.json`](vercel.json)), so a page can never go live before its file
@@ -171,8 +171,10 @@ backed up and editable through the same Keystatic flow as everything else.
   finished. Check the latest "Sync media to R2" run in GitHub Actions, then run
   `npm run sync-media -- --all` locally to force a full re-check. Also confirm
   `PUBLIC_MEDIA_BASE_URL` is set in Vercel.
-- **The manifest seems out of step with the bucket.** The same
-  `npm run sync-media -- --all` command rescans everything and fixes it.
+- **The manifest seems out of step with the bucket.** `--all` skips files
+  whose hash is already in the manifest. To force a re-upload, delete that
+  file's line from `assets/.media-manifest.json`, then run
+  `npm run sync-media -- --all`.
 - **A file plays locally but not in production.** It isn't on R2 yet, so check
   the two points above.
 
