@@ -1,7 +1,7 @@
 // Starts both servers inside the Playwright process instead of via
 // `webServer`: on Windows, Playwright stops those with `taskkill`, which can
 // take several seconds per server.
-import { existsSync } from "node:fs";
+import { existsSync, readFileSync } from "node:fs";
 import { createServer } from "node:http";
 import path from "node:path";
 import { dev } from "astro";
@@ -28,7 +28,12 @@ export default async function globalSetup() {
     // Never reuses a running server: the tests must see this build.
     const dist = path.join(root, "dist", "client");
     if (!existsSync(path.join(dist, "index.html"))) throw new Error("dist/client is missing: run `npm run build` first");
-    const site = createServer((req, res) => handler(req, res, { public: dist }));
+    // Send production's site-wide headers, so the tests run under the same CSP.
+    const { headers } = JSON.parse(readFileSync(path.join(root, "vercel.json"), "utf8")).headers[0];
+    const site = createServer((req, res) => {
+      for (const { key, value } of headers) res.setHeader(key, value);
+      return handler(req, res, { public: dist });
+    });
     await new Promise<void>((resolve, reject) => site.once("error", reject).listen(PORT, resolve));
     stops.push(() => {
       site.closeAllConnections();
