@@ -115,12 +115,13 @@ happens behind the scenes.
   happens automatically. Wait for the deploy, then check the page. Post
   uploads are stored by Keystatic as `assets/media/<post-slug>/<filename>`
   (it always nests editor uploads under the post's slug).
-- **By hand.** Drop the file in `assets/media/`, reference it as
-  `/media/<path>` in a track, and commit. The pre-commit hook uploads it to
-  R2 for you. You need to run `npx wrangler login` once on your machine
-  first. Don't hand-place files for post Video/Audio blocks: Keystatic only
-  recognizes files under `assets/media/<post-slug>/`, so a post pointing
-  anywhere else shows an empty, required file field when opened.
+- **By hand.** Drop a track’s file in `assets/media/<track-slug>/` (the
+  slug is the track’s JSON filename), reference it as
+  `/media/<track-slug>/<filename>`, and commit. The pre-commit hook uploads it
+  to R2 for you. You need to run `npx wrangler login` once on your machine
+  first. Posts work the same way with the post’s slug. Keystatic only
+  recognizes files in that folder: anywhere else shows an empty file field,
+  and deleting a track fails.
 - **Locally, to preview.** `npm run dev` plays files straight from
   `assets/media/` with no upload and no R2 access needed.
 
